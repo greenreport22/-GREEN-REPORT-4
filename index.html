@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Page title</title>
+</head>
+<body>
+    
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Green Report</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: #f0f4f0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .app { width: 100%; max-width: 420px; height: 100vh; max-height: 900px; background: #fff; position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.15); display: flex; flex-direction: column; }
+  .screen { display: none; flex: 1; flex-direction: column; overflow-y: auto; animation: fadeIn 0.3s ease; }
+  .screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Welcome */
+  .welcome { background: linear-gradient(135deg, #2e7d32, #66bb6a); color: #fff; justify-content: center; align-items: center; padding: 40px 30px; text-align: center; }
+  .welcome-logo { font-size: 80px; margin-bottom: 20px; animation: bounce 2s infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+  .welcome h1 { font-size: 36px; margin-bottom: 10px; }
+  .welcome p { font-size: 16px; opacity: 0.9; margin-bottom: 50px; }
+  .btn { padding: 14px 28px; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%; margin-bottom: 12px; }
+  .btn-primary { background: #fff; color: #2e7d32; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+  .btn-outline { background: transparent; color: #fff; border: 2px solid #fff; }
+  .btn-green { background: #2e7d32; color: #fff; }
+  .btn-green:hover { background: #1b5e20; }
+  .btn-secondary { background: #e8f5e9; color: #2e7d32; }
+  .welcome-links { margin-top: 30px; font-size: 13px; opacity: 0.8; }
+  .welcome-links a { color: #fff; text-decoration: underline; margin: 0 8px; }
+
+  /* Forms */
+  .form-screen { padding: 30px 25px; }
+  .form-header { display: flex; align-items: center; margin-bottom: 30px; }
+  .back-btn { background: none; border: none; font-size: 24px; cursor: pointer; padding: 8px; margin-right: 10px; color: #2e7d32; }
+  .form-header h2 { font-size: 24px; color: #1b5e20; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 13px; color: #555; margin-bottom: 6px; font-weight: 500; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #e0e0e0; border-radius: 10px; font-size: 15px; transition: border 0.2s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #2e7d32; }
+  .otp-inputs { display: flex; gap: 10px; justify-content: center; margin: 30px 0; }
+  .otp-inputs input { width: 50px; height: 60px; text-align: center; font-size: 24px; font-weight: 600; border: 2px solid #e0e0e0; border-radius: 10px; }
+  .otp-inputs input:focus { border-color: #2e7d32; outline: none; }
+
+  /* Top Bar */
+  .top-bar { padding: 16px 20px; background: #fff; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+  .top-bar h1 { font-size: 22px; color: #1b5e20; }
+  .top-bar .icon-btn { background: #f0f4f0; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+
+  /* Home */
+  .home-content { padding: 20px; padding-bottom: 90px; }
+  .search-bar { background: #f0f4f0; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; margin-bottom: 20px; }
+  .search-bar input { background: none; border: none; flex: 1; font-size: 15px; outline: none; margin-left: 10px; }
+  .categories { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 20px; }
+  .categories::-webkit-scrollbar { display: none; }
+  .category { flex-shrink: 0; background: #e8f5e9; padding: 12px 18px; border-radius: 20px; font-size: 14px; color: #2e7d32; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .category.active { background: #2e7d32; color: #fff; }
+  .section-title { font-size: 18px; font-weight: 600; color: #1b5e20; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .section-title a { font-size: 13px; color: #2e7d32; text-decoration: none; font-weight: 500; }
+  .cards-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 25px; }
+  .cards-scroll::-webkit-scrollbar { display: none; }
+  .card { flex-shrink: 0; width: 200px; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer; transition: transform 0.2s; }
+  .card:hover { transform: translateY(-3px); }
+  .card-img { height: 110px; background: linear-gradient(135deg, #66bb6a, #2e7d32); display: flex; align-items: center; justify-content: center; font-size: 48px; }
+  .card-body { padding: 12px; }
+  .card-body h4 { font-size: 15px; color: #1b5e20; margin-bottom: 4px; }
+  .card-body p { font-size: 12px; color: #777; }
+  .card-rating { color: #f59e0b; font-size: 12px; margin-top: 4px; }
+
+  /* Bottom Nav */
+  .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 10px 0; }
+  .nav-item { flex: 1; text-align: center; cursor: pointer; padding: 6px; }
+  .nav-item .icon { font-size: 22px; color: #888; }
+  .nav-item .label { font-size: 11px; color: #888; margin-top: 2px; }
+  .nav-item.active .icon, .nav-item.active .label { color: #2e7d32; font-weight: 600; }
+
+  /* Map */
+  #map { flex: 1; height: calc(100vh - 160px); }
+  .map-header { padding: 16px 20px; background: #fff; border-bottom: 1px solid #eee; }
+  .map-header h2 { color: #1b5e20; }
+
+  /* Profile */
+  .profile-header { background: linear-gradient(135deg, #2e7d32, #66bb6a); color: #fff; padding: 30px 20px; text-align: center; }
+  .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: #fff; color: #2e7d32; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 600; margin: 0 auto 12px; }
+  .profile-header h2 { font-size: 22px; }
+  .profile-header p { opacity: 0.9; font-size: 14px; }
+  .profile-menu { padding: 10px 0; }
+  .menu-item { padding: 16px 20px; display: flex; align-items: center; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.2s; }
+  .menu-item:hover { background: #f9f9f9; }
+  .menu-item .mi-icon { font-size: 22px; margin-right: 15px; width: 30px; text-align: center; }
+  .menu-item .mi-text { flex: 1; font-size: 15px; color: #333; }
+  .menu-item .mi-arrow { color: #aaa; }
+
+  /* Detail */
+  .detail-cover { height: 180px; background: linear-gradient(135deg, #66bb6a, #2e7d32); display: flex; align-items: center; justify-content: center; font-size: 80px; color: #fff; position: relative; }
+  .detail-back { position: absolute; top: 15px; left: 15px; background: rgba(255,255,255,0.9); border: none; width: 40px; height: 40px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+  .detail-body { padding: 20px; padding-bottom: 100px; }
+  .detail-body h2 { color: #1b5e20; margin-bottom: 5px; }
+  .detail-body .meta { color: #777; font-size: 13px; margin-bottom: 15px; }
+  .detail-body .desc { color: #555; line-height: 1.6; margin-bottom: 20px; }
+  .detail-actions { display: flex; gap: 10px; margin-bottom: 20px; }
+  .detail-actions .btn { flex: 1; padding: 10px; font-size: 14px; }
+  .info-list { background: #f9f9f9; border-radius: 10px; padding: 10px 15px; }
+  .info-row { padding: 10px 0; display: flex; justify-content: space-between; border-bottom: 1px solid #eee; font-size: 14px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-row span:first-child { color: #777; }
+  .info-row span:last-child { color: #333; font-weight: 500; }
+
+  /* Messages */
+  .msg-list { padding: 10px 0; }
+  .msg-item { display: flex; padding: 14px 20px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .msg-avatar { width: 50px; height: 50px; border-radius: 50%; background: #e8f5e9; color: #2e7d32; display: flex; align-items: center; justify-content: center; font-weight: 600; margin-right: 12px; flex-shrink: 0; }
+  .msg-info { flex: 1; }
+  .msg-info h4 { font-size: 15px; color: #333; margin-bottom: 3px; }
+  .msg-info p { font-size: 13px; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg-time { font-size: 11px; color: #aaa; }
+
+  /* Chat */
+  .chat-header { padding: 14px 20px; background: #2e7d32; color: #fff; display: flex; align-items: center; }
+  .chat-header .back-btn { color: #fff; }
+  .chat-header h3 { font-size: 17px; }
+  .chat-body { flex: 1; padding: 20px; overflow-y: auto; background: #f0f4f0; }
+  .chat-msg { max-width: 75%; padding: 10px 14px; border-radius: 14px; margin-bottom: 10px; font-size: 14px; }
+  .chat-msg.received { background: #fff; border-bottom-left-radius: 4px; }
+  .chat-msg.sent { background: #2e7d32; color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+  .chat-input { padding: 12px; background: #fff; border-top: 1px solid #eee; display: flex; gap: 10px; }
+  .chat-input input { flex: 1; padding: 10px 14px; border: 1px solid #e0e0e0; border-radius: 20px; outline: none; }
+  .chat-input button { background: #2e7d32; color: #fff; border: none; padding: 0 20px; border-radius: 20px; cursor: pointer; }
+
+  /* Toast */
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 12px 24px; border-radius: 25px; font-size: 14px; z-index: 1000; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .toast.success { background: #2e7d32; }
+  .toast.error { background: #c62828; }
+
+  /* Loading */
+  .loading { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Provider type grid */
+  .provider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; }
+  .provider-type { background: #f0f4f0; padding: 15px 8px; border-radius: 10px; text-align: center; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+  .provider-type:hover { background: #e8f5e9; }
+  .provider-type.selected { background: #2e7d32; color: #fff; }
+  .provider-type .pt-icon { font-size: 28px; display: block; margin-bottom: 5px; }
+
+  .badge { display: inline-block; background: #e8f5e9; color: #2e7d32; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; margin-left: 5px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- WELCOME SCREEN -->
+  <div class="screen active welcome" id="screen-welcome">
+    <div class="welcome-logo">🌿</div>
+    <h1>Green Report</h1>
+    <p>Discover trusted businesses & providers near you</p>
+    <button class="btn btn-primary" onclick="showScreen('screen-signup')">Create Account</button>
+    <button class="btn btn-outline" onclick="showScreen('screen-login')">Sign In</button>
+    <div class="welcome-links">
+      <a href="#" onclick="toast('Privacy Policy');return false;">Privacy Policy</a> ·
+      <a href="#" onclick="toast('Terms & Conditions');return false;">Terms & Conditions</a>
+    </div>
+  </div>
+
+  <!-- SIGN UP -->
+  <div class="screen form-screen" id="screen-signup">
+    <div class="form-header">
+      <button class="back-btn" onclick="showScreen('screen-welcome')">←</button>
+      <h2>Create Account</h2>
+    </div>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="su-name" placeholder="John Doe">
+    </div>
+    <div class="form-group">
+      <label>Phone Number</label>
+      <input type="tel" id="su-phone" placeholder="+234 800 000 0000">
+    </div>
+    <div class="form-group">
+      <label>Email Address (Optional)</label>
+      <input type="email" id="su-email" placeholder="you@example.com">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="su-password" placeholder="••••••••">
+    </div>
+    <button class="btn btn-green" onclick="submitSignup()">Continue</button>
+    <p style="text-align:center;margin-top:15px;font-size:13px;color:#777;">
+      Already have an account? <a href="#" style="color:#2e7d32;" onclick="showScreen('screen-login');return false;">Sign In</a>
+    </p>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="screen form-screen" id="screen-login">
+    <div class="form-header">
+      <button class="back-btn" onclick="showScreen('screen-welcome')">←</button>
+      <h2>Sign In</h2>
+    </div>
+    <div class="form-group">
+      <label>Phone Number</label>
+      <input type="tel" id="li-phone" placeholder="+234 800 000 0000">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="li-password" placeholder="••••••••">
+    </div>
+    <button class="btn btn-green" onclick="submitLogin()">Sign In</button>
+    <p style="text-align:center;margin-top:15px;font-size:13px;color:#777;">
+      New here? <a href="#" style="color:#2e7d32;" onclick="showScreen('screen-signup');return false;">Create Account</a>
+    </p>
+  </div>
+
+  <!-- OTP -->
+  <div class="screen form-screen" id="screen-otp" style="align-items:center;">
+    <div class="form-header" style="width:100%;">
+      <button class="back-btn" onclick="showScreen('screen-signup')">←</button>
+      <h2>Verify OTP</h2>
+    </div>
+    <p style="text-align:center;color:#666;font-size:14px;margin-top:10px;">We sent a code to your phone</p>
+    <div class="otp-inputs">
+      <input type="text" maxlength="1" oninput="otpNext(this,0)">
+      <input type="text" maxlength="1" oninput="otpNext(this,1)">
+      <input type="text" maxlength="1" oninput="otpNext(this,2)">
+      <input type="text" maxlength="1" oninput="otpNext(this,3)">
+    </div>
+    <p style="text-align:center;color:#999;font-size:12px;margin-bottom:20px;">Hint: use <b>1234</b> to verify</p>
+    <button class="btn btn-green" onclick="verifyOtp()">Verify & Continue</button>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen" id="screen-home">
+    <div class="top-bar">
+      <h1>🌿 Green Report</h1>
+      <button class="icon-btn" onclick="toast('Notifications')">🔔</button>
+    </div>
+    <div class="home-content">
+      <div class="search-bar">
+        <span>🔍</span>
+        <input type="text" placeholder="Search businesses, services..." onfocus="showScreen('screen-search')">
+      </div>
+
+      <div class="categories" id="categories">
+        <div class="category active" onclick="selectCategory(this)">All</div>
+        <div class="category" onclick="selectCategory(this)">🔧 Mechanic</div>
+        <div class="category" onclick="selectCategory(this)">⚡ Electrician</div>
+        <div class="category" onclick="selectCategory(this)">🚿 Plumber</div>
+        <div class="category" onclick="selectCategory(this)">🪚 Carpenter</div>
+        <div class="category" onclick="selectCategory(this)">✂️ Tailor</div>
+        <div class="category" onclick="selectCategory(this)">💈 Barber</div>
+        <div class="category" onclick="selectCategory(this)">🍽️ Restaurant</div>
+      </div>
+
+      <div class="section-title">Nearby Providers <a href="#" onclick="switchNav('search');return false;">See all</a></div>
+      <div class="cards-scroll" id="nearby-providers"></div>
+
+      <div class="section-title">Featured Businesses <a href="#" onclick="switchNav('search');return false;">See all</a></div>
+      <div class="cards-scroll" id="featured-businesses"></div>
+
+      <div class="section-title">Promotions 🔥</div>
+      <div class="cards-scroll">
+        <div class="card" onclick="toast('Promotion details')">
+          <div class="card-img" style="background:linear-gradient(135deg,#f59e0b,#d97706);">🎁</div>
+          <div class="card-body">
+            <h4>20% Off Services</h4>
+            <p>First booking discount</p>
+          </div>
+        </div>
+        <div class="card" onclick="toast('Promotion details')">
+          <div class="card-img" style="background:linear-gradient(135deg,#ef4444,#b91c1c);">⚡</div>
+          <div class="card-body">
+            <h4>Flash Deal</h4>
+            <p>Today only - 30% off</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="switchNav('home')"><div class="icon">🏠</div><div class="label">Home</div></div>
+      <div class="nav-item" onclick="switchNav('search')"><div class="icon">🔍</div><div class="label">Search</div></div>
+      <div class="nav-item" onclick="switchNav('map')"><div class="icon">🗺️</div><div class="label">Map</div></div>
+      <div class="nav-item" onclick="switchNav('messages')"><div class="icon">💬</div><div class="label">Messages</div></div>
+      <div class="nav-item" onclick="switchNav('profile')"><div class="icon">👤</div><div class="label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="screen" id="screen-search">
+    <div class="top-bar">
+      <button class="back-btn" onclick="switchNav('home')">←</button>
+      <h1>Search</h1>
+    </div>
+    <div style="padding:15px 20px;">
+      <div class="search-bar">
+        <span>🔍</span>
+        <input type="text" id="search-input" placeholder="Search..." oninput="doSearch()">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px;">
+        <span class="category" style="font-size:12px;padding:8px 12px;" onclick="toast('Filter: Distance')">📍 Distance</span>
+        <span class="category" style="font-size:12px;padding:8px 12px;" onclick="toast('Filter: Rating')">⭐ Rating</span>
+        <span class="category" style="font-size:12px;padding:8px 12px;" onclick="toast('Filter: Open Now')">🟢 Open Now</span>
+        <span class="category" style="font-size:12px;padding:8px 12px;" onclick="toast('Filter: Verified')">✓ Verified</span>
+      </div>
+      <div id="search-results"></div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchNav('home')"><div class="icon">🏠</div><div class="label">Home</div></div>
+      <div class="nav-item active" onclick="switchNav('search')"><div class="icon">🔍</div><div class="label">Search</div></div>
+      <div class="nav-item" onclick="switchNav('map')"><div class="icon">🗺️</div><div class="label">Map</div></div>
+      <div class="nav-item" onclick="switchNav('messages')"><div class="icon">💬</div><div class="label">Messages</div></div>
+      <div class="nav-item" onclick="switchNav('profile')"><div class="icon">👤</div><div class="label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div class="screen" id="screen-map">
+    <div class="map-header">
+      <h2>🗺️ Nearby Map</h2>
+    </div>
+    <div id="map"></div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchNav('home')"><div class="icon">🏠</div><div class="label">Home</div></div>
+      <div class="nav-item" onclick="switchNav('search')"><div class="icon">🔍</div><div class="label">Search</div></div>
+      <div class="nav-item active" onclick="switchNav('map')"><div class="icon">🗺️</div><div class="label">Map</div></div>
+      <div class="nav-item" onclick="switchNav('messages')"><div class="icon">💬</div><div class="label">Messages</div></div>
+      <div class="nav-item" onclick="switchNav('profile')"><div class="icon">👤</div><div class="label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- MESSAGES LIST -->
+  <div class="screen" id="screen-messages">
+    <div class="top-bar">
+      <h1>Messages</h1>
+      <button class="icon-btn" onclick="toast('New message')">✏️</button>
+    </div>
+    <div class="msg-list" id="msg-list"></div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchNav('home')"><div class="icon">🏠</div><div class="label">Home</div></div>
+      <div class="nav-item" onclick="switchNav('search')"><div class="icon">🔍</div><div class="label">Search</div></div>
+      <div class="nav-item" onclick="switchNav('map')"><div class="icon">🗺️</div><div class="label">Map</div></div>
+      <div class="nav-item active" onclick="switchNav('messages')"><div class="icon">💬</div><div class="label">Messages</div></div>
+      <div class="nav-item" onclick="switchNav('profile')"><div class="icon">👤</div><div class="label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen" id="screen-chat">
+    <div class="chat-header">
+      <button class="back-btn" onclick="showScreen('screen-messages')">←</button>
+      <h3 id="chat-name">Chat</h3>
+    </div>
+    <div class="chat-body" id="chat-body"></div>
+    <div class="chat-input">
+      <input type="text" id="chat-text" placeholder="Type a message..." onkeypress="if(event.key==='Enter')sendMsg()">
+      <button onclick="sendMsg()">Send</button>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-header">
+      <div class="profile-avatar" id="profile-avatar">U</div>
+      <h2 id="profile-name">User</h2>
+      <p id="profile-phone">+234 800 000 0000</p>
+    </div>
+    <div class="profile-menu">
+      <div class="menu-item" onclick="toast('Edit Profile')"><span class="mi-icon">✏️</span><span class="mi-text">Edit Profile</span><span class="mi-arrow">›</span></div>
+      <div class="menu-item" onclick="toast('My Bookings')"><span class="mi-icon">📅</span><span class="mi-text">My Bookings</span><span class="mi-arrow">›</span></div>
+      <div class="menu-item" onclick="toast('Saved Providers')"><span class="mi-icon">❤️</span><span class="mi-text">Saved Providers</span><span class="mi-arrow">›</span></div>
+      <div class="menu-item" onclick="showScreen('screen-become-provider')"><span class="mi-icon">⭐</span><span class="mi-text">Become a Provider</span><span class="mi-arrow">›</span></div>
+      <div class="menu-item" onclick="toast('Notifications')"><span class="mi-icon">🔔</span><span class="mi-text">Notifications</span><span class="mi-arrow">›</span></div>
+      <div class="menu-item" onclick="toast('Settings')"><span class="mi-icon">⚙️</span><span class="mi-text">Settings</span><span class="mi-arrow">›</span></div>
+      <div class="menu-item" onclick="toast('Help & Support')"><span class="mi-icon">❓</span><span class="mi-text">Help & Support</span><span class="mi-arrow">›</span></div>
+      <div class="menu-item" onclick="doLogout()" style="color:#c62828;"><span class="mi-icon">🚪</span><span class="mi-text" style="color:#c62828;">Logout</span><span class="mi-arrow">›</span></div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchNav('home')"><div class="icon">🏠</div><div class="label">Home</div></div>
+      <div class="nav-item" onclick="switchNav('search')"><div class="icon">🔍</div><div class="label">Search</div></div>
+      <div class="nav-item" onclick="switchNav('map')"><div class="icon">🗺️</div><div class="label">Map</div></div>
+      <div class="nav-item" onclick="switchNav('messages')"><div class="icon">💬</div><div class="label">Messages</div></div>
+      <div class="nav-item active" onclick="switchNav('profile')"><div class="icon">👤</div><div class="label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- BUSINESS/PROVIDER DETAIL -->
+  <div class="screen" id="screen-detail">
+    <div class="detail-cover" id="detail-cover">🏢</div>
+    <button class="detail-back" onclick="goBack()">←</button>
+    <div class="detail-body">
+      <h2 id="detail-name">Business Name</h2>
+      <div class="meta" id="detail-meta">Category · ⭐ 4.8 (120 reviews)</div>
+      <div class="detail-actions">
+        <button class="btn btn-green" onclick="bookProvider()">📅 Book</button>
+        <button class="btn btn-secondary" onclick="openChat()">💬 Chat</button>
+        <button class="btn btn-secondary" onclick="toast('Calling...')">📞</button>
+      </div>
+      <p class="desc" id="detail-desc">Description goes here...</p>
+      <div class="info-list">
+        <div class="info-row"><span>📍 Location</span><span>Lagos, Nigeria</span></div>
+        <div class="info-row"><span>🕐 Hours</span><span>8AM - 8PM</span></div>
+        <div class="info-row"><span>✓ Verified</span><span>Yes</span></div>
+        <div class="info-row"><span>🏆 Trust Score</span><span>95/100</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BECOME A PROVIDER -->
+  <div class="screen form-screen" id="screen-become-provider">
+    <div class="form-header">
+      <button class="back-btn" onclick="switchNav('profile')">←</button>
+      <h2>Become a Provider</h2>
+    </div>
+    <p style="color:#666;font-size:14px;margin-bottom:15px;">Choose your profession:</p>
+    <div class="provider-grid" id="provider-types"></div>
+    <div class="form-group">
+      <label>Business / Professional Name</label>
+      <input type="text" placeholder="Your business name">
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea rows="3" placeholder="Tell customers about your services..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Address</label>
+      <input type="text" placeholder="Street address">
+    </div>
+    <button class="btn btn-green" onclick="submitProvider()">Submit for Approval</button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ============ DATA ============
+  const providers = [
+    { id: 1, name: "Mike's Auto Fix", type: "Mechanic", icon: "🔧", rating: 4.8, reviews: 120, desc: "Expert car repair services with 15+ years of experience. Specializing in engine diagnostics, brake service, and general maintenance.", lat: 6.5244, lng: 3.3792 },
+    { id: 2, name: "PowerLine Electric", type: "Electrician", icon: "⚡", rating: 4.9, reviews: 89, desc: "Licensed electrical contractor for residential and commercial projects. Available 24/7 for emergencies.", lat: 6.5284, lng: 3.3832 },
+    { id: 3, name: "Fresh Cuts Barbershop", type: "Barber", icon: "💈", rating: 4.7, reviews: 245, desc: "Premium barbershop offering classic and modern hairstyles. Walk-ins welcome.", lat: 6.5204, lng: 3.3752 },
+    { id: 4, name: "Mama Nkechi Kitchen", type: "Restaurant", icon: "🍽️", rating: 4.6, reviews: 312, desc: "Authentic Nigerian cuisine. Jollof rice, pounded yam, egusi soup and more.", lat: 6.5264, lng: 3.3872 },
+    { id: 5, name: "Swift Plumbing", type: "Plumber", icon: "🚿", rating: 4.5, reviews: 67, desc: "Fast, reliable plumbing services. Leak repairs, pipe installation, and drainage solutions.", lat: 6.5224, lng: 3.3812 },
+    { id: 6, name: "WoodCraft Studio", type: "Carpenter", icon: "🪚", rating: 4.9, reviews: 156, desc: "Custom furniture and woodwork. Cabinets, beds, tables, and interior fittings.", lat: 6.5304, lng: 3.3772 },
+    { id: 7, name: "Elegant Tailors", type: "Tailor", icon: "✂️", rating: 4.8, reviews: 198, desc: "Bespoke tailoring for men and women. Traditional and contemporary designs.", lat: 6.5184, lng: 3.3852 },
+    { id: 8, name: "Green Pharmacy", type: "Pharmacy", icon: "💊", rating: 4.7, reviews: 421, desc: "Full-service pharmacy with licensed pharmacists. Prescription and OTC medications.", lat: 6.5274, lng: 3.3802 }
+  ];
+
+  const providerTypes = [
+    { name: "Business", icon: "🏢" }, { name: "Mechanic", icon: "🔧" }, { name: "Electrician", icon: "⚡" },
+    { name: "Plumber", icon: "🚿" }, { name: "Carpenter", icon: "🪚" }, { name: "Welder", icon: "🔥" },
+    { name: "Tailor", icon: "✂️" }, { name: "Barber", icon: "💈" }, { name: "Hairdresser", icon: "💇" },
+    { name: "Farmer", icon: "🌾" }, { name: "Driver", icon: "🚗" }, { name: "Hotel", icon: "🏨" },
+    { name: "Restaurant", icon: "🍽️" }, { name: "Pharmacy", icon: "💊" }, { name: "Other", icon: "📦" }
+  ];
+
+  const messages = [
+    { name: "Mike's Auto Fix", msg: "Your car will be ready by 3pm today", time: "2m", unread: true },
+    { name: "Fresh Cuts Barbershop", msg: "Thanks for booking! See you at 5pm", time: "1h", unread: false },
+    { name: "Mama Nkechi Kitchen", msg: "Your order is on the way 🍲", time: "3h", unread: true },
+    { name: "PowerLine Electric", msg: "We can come tomorrow morning", time: "1d", unread: false }
+  ];
+
+  // ============ STATE ============
+  let currentUser = JSON.parse(localStorage.getItem('gr_user') || 'null');
+  let currentDetail = null;
+  let previousScreen = 'screen-home';
+  let map = null;
+
+  // ============ NAVIGATION ============
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'screen-map') setTimeout(initMap, 100);
+    if (id === 'screen-profile') updateProfile();
+  }
+
+  function switchNav(tab) {
+    const map = { home: 'screen-home', search: 'screen-search', map: 'screen-map', messages: 'screen-messages', profile: 'screen-profile' };
+    showScreen(map[tab]);
+    if (tab === 'search') doSearch();
+    if (tab === 'messages') renderMessages();
+  }
+
+  function goBack() { showScreen(previousScreen); }
+
+  // ============ AUTH ============
+  function submitSignup() {
+    const name = document.getElementById('su-name').value.trim();
+    const phone = document.getElementById('su-phone').value.trim();
+    const password = document.getElementById('su-password').value;
+    if (!name || !phone || !password) { toast('Please fill all required fields', 'error'); return; }
+    currentUser = { name, phone, email: document.getElementById('su-email').value };
+    localStorage.setItem('gr_user', JSON.stringify(currentUser));
+    showScreen('screen-otp');
+  }
+
+  function submitLogin() {
+    const phone = document.getElementById('li-phone').value.trim();
+    const password = document.getElementById('li-password').value;
+    if (!phone || !password) { toast('Please enter phone and password', 'error'); return; }
+    currentUser = { name: 'User', phone };
+    localStorage.setItem('gr_user', JSON.stringify(currentUser));
+    toast('Welcome back!', 'success');
+    showScreen('screen-home');
+    renderHome();
+  }
+
+  function otpNext(el, idx) {
+    if (el.value && idx < 3) el.parentElement.children[idx + 1].focus();
+  }
+
+  function verifyOtp() {
+    const inputs = document.querySelectorAll('.otp-inputs input');
+    const code = Array.from(inputs).map(i => i.value).join('');
+    if (code === '1234') {
+      toast('Account verified! ✓', 'success');
+      showScreen('screen-home');
+      renderHome();
+    } else {
+      toast('Invalid code. Try 1234', 'error');
+    }
+  }
+
+  function doLogout() {
+    if (confirm('Are you sure you want to logout?')) {
+      localStorage.removeItem('gr_user');
+      currentUser = null;
+      showScreen('screen-welcome');
+      toast('Logged out successfully');
+    }
+  }
+
+  // ============ HOME ============
+  function renderHome() {
+    const nearby = document.getElementById('nearby-providers');
+    const featured = document.getElementById('featured-businesses');
+    nearby.innerHTML = providers.slice(0, 5).map(p => cardHTML(p)).join('');
+    featured.innerHTML = providers.slice(3, 8).map(p => cardHTML(p)).join('');
+  }
+
+  function cardHTML(p) {
+    return `<div class="card" onclick="openDetail(${p.id})">
+      <div class="card-img">${p.icon}</div>
+      <div class="card-body">
+        <h4>${p.name}</h4>
+        <p>${p.type}</p>
+        <div class="card-rating">⭐ ${p.rating} (${p.reviews})</div>
+      </div>
+    </div>`;
+  }
+
+  function selectCategory(el) {
+    document.querySelectorAll('#categories .category').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    toast('Category: ' + el.textContent.trim());
+  }
+
+  // ============ SEARCH ============
+  function doSearch() {
+    const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+    const results = providers.filter(p =>
+      p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q)
+    );
+    const el = document.getElementById('search-results');
+    if (!el) return;
+    if (results.length === 0) { el.innerHTML = '<p style="text-align:center;color:#999;padding:30px;">No results found</p>'; return; }
+    el.innerHTML = results.map(p => `
+      <div class="msg-item" onclick="openDetail(${p.id})">
+        <div class="msg-avatar">${p.icon}</div>
+        <div class="msg-info">
+          <h4>${p.name} <span class="badge">${p.type}</span></h4>
+          <p>⭐ ${p.rating} · ${p.reviews} reviews</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ============ DETAIL ============
+  function openDetail(id) {
+    const p = providers.find(x => x.id === id);
+    if (!p) return;
+    currentDetail = p;
+    previousScreen = document.querySelector('.screen.active').id;
+    document.getElementById('detail-cover').textContent = p.icon;
+    document.getElementById('detail-name').textContent = p.name;
+    document.getElementById('detail-meta').textContent = `${p.type} · ⭐ ${p.rating} (${p.reviews} reviews)`;
+    document.getElementById('detail-desc').textContent = p.desc;
+    showScreen('screen-detail');
+  }
+
+  function bookProvider() {
+    if (!currentDetail) return;
+    if (confirm(`Book ${currentDetail.name} for today?`)) {
+      toast('Booking request sent! ✓', 'success');
+      setTimeout(() => toast(currentDetail.name + ' accepted your booking', 'success'), 1500);
+    }
+  }
+
+  function openChat() {
+    if (!currentDetail) return;
+    document.getElementById('chat-name').textContent = currentDetail.name;
+    const body = document.getElementById('chat-body');
+    body.innerHTML = `
+      <div class="chat-msg received">Hello! How can I help you today?</div>
+      <div class="chat-msg sent">Hi, I'd like to know about your services.</div>
+      <div class="chat-msg received">Sure! We offer ${currentDetail.type.toLowerCase()} services. What do you need?</div>
+    `;
+    showScreen('screen-chat');
+  }
+
+  function sendMsg() {
+    const input = document.getElementById('chat-text');
+    const text = input.value.trim();
+    if (!text) return;
+    const body = document.getElementById('chat-body');
+    body.innerHTML += `<div class="chat-msg sent">${text}</div>`;
+    input.value = '';
+    body.scrollTop = body.scrollHeight;
+    setTimeout(() => {
+      body.innerHTML += `<div class="chat-msg received">Thanks! I'll get back to you shortly.</div>`;
+      body.scrollTop = body.scrollHeight;
+    }, 1000);
+  }
+
+  // ============ MESSAGES ============
+  function renderMessages() {
+    const el = document.getElementById('msg-list');
+    el.innerHTML = messages.map(m => `
+      <div class="msg-item" onclick="openMsgChat('${m.name}')">
+        <div class="msg-avatar">${m.name[0]}</div>
+        <div class="msg-info">
+          <h4>${m.name} ${m.unread ? '<span style="color:#2e7d32;">●</span>' : ''}</h4>
+          <p>${m.msg}</p>
+        </div>
+        <div class="msg-time">${m.time}</div>
+      </div>
+    `).join('');
+  }
+
+  function openMsgChat(name) {
+    document.getElementById('chat-name').textContent = name;
+    const body = document.getElementById('chat-body');
+    body.innerHTML = `<div class="chat-msg received">Hello from ${name}!</div>`;
+    showScreen('screen-chat');
+  }
+
+  // ============ MAP ============
+  function initMap() {
+    if (map) { map.invalidateSize(); return; }
+    try {
+      map = L.map('map').setView([6.5244, 3.3792], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+      providers.forEach(p => {
+        const marker = L.marker([p.lat, p.lng]).addTo(map);
+        marker.bindPopup(`<b>${p.name}</b><br>${p.type}<br>⭐ ${p.rating}`);
+        marker.on('click', () => { setTimeout(() => openDetail(p.id), 300); });
+      });
+      L.marker([6.5244, 3.3792], {
+        icon: L.divIcon({ className: 'user-marker', html: '<div style="background:#2e7d32;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px rgba(0,0,0,0.3);"></div>' })
+      }).addTo(map).bindPopup('📍 You are here');
+    } catch (e) {
+      document.getElementById('map').innerHTML = '<p style="padding:20px;text-align:center;color:#999;">Map loading... (requires internet)</p>';
+    }
+  }
+
+  // ============ PROFILE ============
+  function updateProfile() {
+    if (!currentUser) return;
+    document.getElementById('profile-name').textContent = currentUser.name;
+    document.getElementById('profile-phone').textContent = currentUser.phone;
+    document.getElementById('profile-avatar').textContent = currentUser.name[0].toUpperCase();
+  }
+
+  // ============ BECOME PROVIDER ============
+  function renderProviderTypes() {
+    const el = document.getElementById('provider-types');
+    el.innerHTML = providerTypes.map(t => `
+      <div class="provider-type" onclick="selectProviderType(this)">
+        <span class="pt-icon">${t.icon}</span>${t.name}
+      </div>
+    `).join('');
+  }
+
+  function selectProviderType(el) {
+    document.querySelectorAll('.provider-type').forEach(t => t.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function submitProvider() {
+    const sel = document.querySelector('.provider-type.selected');
+    if (!sel) { toast('Please select a profession', 'error'); return; }
+    toast('Application submitted for approval! ✓', 'success');
+    setTimeout(() => switchNav('profile'), 1500);
+  }
+
+  // ============ UTILS ============
+  function toast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ============ INIT ============
+  window.addEventListener('load', () => {
+    renderHome();
+    renderProviderTypes();
+    if (currentUser) {
+      showScreen('screen-home');
+      renderHome();
+    }
+  });
+</script>
+</body>
+</html>
